@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>InamCalc</title>
+<style>
+:root{
+  --bg:#e6f0f8;
+  --card:rgba(255,255,255,0.75);
+  --text:#1f2937;
+  --btn:#ffffff;
+  --shadow:rgba(0,0,0,0.1);
+  --accent:#2563eb;
+  --equal-grad:linear-gradient(135deg,#60a5fa,#2563eb);
+}
+
+body{
+  margin:0;
+  font-family:system-ui;
+  background:linear-gradient(135deg,#e6f0f8,#dbeafe);
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  min-height:100vh;
+  position:relative;
+  overflow:hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:radial-gradient(circle at 30% 40%, rgba(59,130,246,0.15), transparent 60%),
+             radial-gradient(circle at 70% 70%, rgba(96,165,250,0.12), transparent 60%);
+}
+
+body::after{
+  content:"";
+  position:absolute;
+  width:500px;
+  height:500px;
+  background:radial-gradient(circle, rgba(59,130,246,0.25), transparent 70%);
+  top:-120px;
+  left:-120px;
+  filter:blur(100px);
+  animation:floatGlow 12s ease-in-out infinite alternate;
+}
+
+@keyframes floatGlow{
+  0%{ transform:translate(0,0) scale(1); }
+  50%{ transform:translate(80px,60px) scale(1.1); }
+  100%{ transform:translate(-40px,80px) scale(1); }
+}
+
+.app{
+  width:320px;
+  background:var(--card);
+  backdrop-filter:blur(22px);
+  border-radius:28px;
+  padding:16px;
+  box-shadow:0 20px 40px var(--shadow);
+  border:1px solid rgba(255,255,255,0.5);
+}
+
+.display{
+  text-align:right;
+  font-size:13px;
+  opacity:0.5;
+  height:18px;
+}
+
+.result{
+  text-align:right;
+  font-size:36px;
+  font-weight:600;
+  margin-bottom:12px;
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:14px;
+}
+
+button{
+  height:56px;
+  border:none;
+  border-radius:16px;
+  background:var(--btn);
+  font-size:20px;
+  font-weight:600;
+  cursor:pointer;
+  box-shadow:0 6px 12px var(--shadow);
+  transition:all 0.12s cubic-bezier(0.2,0.8,0.2,1);
+}
+
+button:active{
+  transform:scale(0.94);
+  animation:jiggle 0.25s ease;
+}
+
+@keyframes jiggle{
+  0%{ transform:scale(0.94); }
+  40%{ transform:scale(1.02); }
+  70%{ transform:scale(0.98); }
+  100%{ transform:scale(1); }
+}
+
+.op{
+  color:var(--accent);
+  font-size:24px;
+  opacity:0.85;
+}
+
+.equal{
+  background:var(--equal-grad);
+  color:white;
+  font-size:26px;
+}
+
+.top{
+  display:flex;
+  justify-content:flex-start;
+  align-items:center;
+  margin-bottom:8px;
+}
+
+.title{
+  font-weight:700;
+  font-size:15px;
+  letter-spacing:0.3px;
+}
+
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <div class="title">InamCalc</div>
+  </div>
+
+<div id="expression" class="display"></div>
+<div id="result" class="result">0</div>
+
+<div class="grid">
+  <button class="op" onclick="clearDisplay()">AC</button>
+  <button class="op" onclick="press('%')">%</button>
+  <button class="op" onclick="backspace()">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"></path>
+      <line x1="18" y1="9" x2="12" y2="15"></line>
+      <line x1="12" y1="9" x2="18" y2="15"></line>
+    </svg>
+  </button>
+  <button class="op" onclick="press('/')">÷</button>
+
+  <button onclick="press('7')">7</button>
+  <button onclick="press('8')">8</button>
+  <button onclick="press('9')">9</button>
+  <button class="op" onclick="press('*')">×</button>
+
+  <button onclick="press('4')">4</button>
+  <button onclick="press('5')">5</button>
+  <button onclick="press('6')">6</button>
+  <button class="op" onclick="press('-')">−</button>
+
+  <button onclick="press('1')">1</button>
+  <button onclick="press('2')">2</button>
+  <button onclick="press('3')">3</button>
+  <button class="op" onclick="press('+')">+</button>
+
+  <button onclick="press('0')">0</button>
+  <button onclick="press('00')">00</button>
+  <button onclick="press('.')">.</button>
+  <button class="equal" onclick="calculate()">=</button>
+</div>
+
+</div>
+
+<script>
+let exp="";
+
+function evaluateExpression(expression){
+  try{
+    if(!/^[0-9+\-*/%.() ]+$/.test(expression)) return null;
+    expression = expression.replace(/%/g, "/100");
+    let result = eval(expression);
+    if(isNaN(result) || !isFinite(result)) return null;
+    return result;
+  }catch{
+    return null;
+  }
+}
+
+function formatExp(e){
+  return e.replace(/\*/g,'×').replace(/\//g,'÷');
+}
+
+function press(v){
+  if(exp === "" && /[+\-*/%]/.test(v)) return;
+
+  if(/[+\-*/%]/.test(v) && /[+\-*/%]$/.test(exp)){
+    exp = exp.slice(0,-1) + v;
+  } else {
+    exp += v;
+  }
+
+  expression.innerText = formatExp(exp);
+  liveCalc();
+}
+
+function liveCalc(){
+  if(!exp || /[+\-*/%]$/.test(exp)){
+    result.innerText='';
+    return;
+  }
+  let res = evaluateExpression(exp);
+  if(res === null){
+    result.innerText='';
+  } else {
+    result.innerText = Number(res).toLocaleString();
+  }
+}
+
+function calculate(){
+  let res = evaluateExpression(exp);
+  if(res === null){
+    result.innerText='Error';
+    return;
+  }
+  exp = res.toString();
+  expression.innerText='';
+  result.innerText = Number(res).toLocaleString();
+}
+
+function clearDisplay(){ exp=''; expression.innerText=''; result.innerText='0'; }
+function backspace(){ exp=exp.slice(0,-1); expression.innerText=formatExp(exp); liveCalc(); }
+</script>
+</body>
+</html>
